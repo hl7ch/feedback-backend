@@ -1,0 +1,16 @@
+{
+  "name": "fhir-ch-feedback-backend",
+  "version": "1.0.0",
+  "description": "Receives feedback submitted on fhir.ch, checks the ALTCHA proof-of-work and opens a GitHub issue in the implementation guide's repository.",
+  "private": true,
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "license": "MIT"
+}
