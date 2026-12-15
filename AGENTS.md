@@ -77,7 +77,7 @@ The service is public and writes to repositories of several organizations. Do no
   `SITE_URL`, the timeout. The site's script must never run in this process.
 
 The repository an issue goes to comes only from fhir.ch data, never from the request. Never log
-submitted text, names or email addresses; logs name the repository and issue number only. The one
+submitted text or names; logs name the repository and issue number only. The one
 exception is `DRY_RUN`, which prints the whole issue and is meant for testing only. Never commit
 secrets: `.env` and `*.pem` are git-ignored.
 

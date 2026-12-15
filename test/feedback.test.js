@@ -11,7 +11,6 @@ const valid = {
   description: 'The extension should allow more values.',
   name: 'Jane Doe',
   organization: 'Example AG',
-  email: 'jane@example.org',
 };
 
 test('parseIg accepts the package id with or without a version, and the short id', () => {
@@ -29,13 +28,13 @@ test('a complete submission is valid', () => {
 });
 
 test('optional fields can be left out', () => {
-  const { errors } = validateSubmission({ ...valid, page: '', organization: '', email: '' });
+  const { errors } = validateSubmission({ ...valid, page: '', organization: '' });
   assert.equal(errors, undefined);
 });
 
 test('missing and wrong fields are reported', () => {
-  const { errors } = validateSubmission({ ig: 'x y', title: '', description: 'short', name: 'J', email: 'nope' });
-  assert.deepEqual(Object.keys(errors).sort(), ['description', 'email', 'ig', 'name', 'title']);
+  const { errors } = validateSubmission({ ig: 'x y', title: '', description: 'short', name: 'J' });
+  assert.deepEqual(Object.keys(errors).sort(), ['description', 'ig', 'name', 'title']);
 });
 
 test('the honeypot field rejects the submission', () => {
@@ -63,7 +62,7 @@ test('page links point to the right version on fhir.ch', () => {
 });
 
 test('the issue carries the feedback and its context', () => {
-  const { value } = validateSubmission({ ...valid, description: 'See @someone, [link](x)' });
+  const { value } = validateSubmission({ ...valid, description: 'See @someone, [link](x)', email: 'jane@example.org' });
   const issue = buildIssue(guide, value, ['feedback']);
   assert.equal(issue.title, 'Patient gender extension');
   assert.deepEqual(issue.labels, ['feedback']);
@@ -71,7 +70,8 @@ test('the issue carries the feedback and its context', () => {
   assert.match(issue.body, /CH Core \\\(R4\\\) · `ch\.fhir\.ig\.ch-core` · version 6\.0\.0/);
   assert.match(issue.body, /\[StructureDefinition-ch-core-patient\.html\]\(https:\/\/fhir\.ch\/ig\/ch-core\/6\.0\.0\/StructureDefinition-ch-core-patient\.html\)/);
   assert.match(issue.body, /\*\*Submitted by:\*\* Jane Doe \(Example AG\)/);
-  assert.match(issue.body, /\*\*Email:\*\* `jane@example\.org`/);
+  // The form has no email field; an email sent anyway is not published.
+  assert.doesNotMatch(issue.body, /jane@example\.org/);
 });
 
 test('markup in the name is escaped', () => {

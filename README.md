@@ -7,7 +7,7 @@ backend, published as a Docker image.
 
 For each submission the backend:
 
-1. checks the fields (lengths, email format, a hidden honeypot field);
+1. checks the fields (lengths, a hidden honeypot field);
 2. checks the anti-spam proof-of-work ([ALTCHA](https://altcha.org) format, self-hosted: no third-party
    service, cookies or tracking), and refuses a solution that has already been used;
 3. checks that fhir.ch lists the IG and finds its repository (see below);
@@ -48,19 +48,18 @@ the backend, which fetches only files under `SITE_URL`. The result is cached for
   "description": "…",
   "name": "…",
   "organization": "…",
-  "email": "…",
   "altcha": "<base64 ALTCHA payload>"
 }
 ```
 
 `ig` is the package id, optionally followed by `#<version>` (a separate `version` field also works).
-`page`, `organization` and `email` are optional. Errors come back as `{ error, fields? }` with status
+`page` and `organization` are optional; other fields are ignored. Errors come back as `{ error, fields? }` with status
 400 (invalid fields), 403 (anti-spam check or origin), 404 (IG not on fhir.ch), 422 (no repository for the
 IG), 429 (rate limit), 502 (GitHub refused) or 503 (registry unavailable).
 
 The issue body contains the description, then the IG, version, page (linked on fhir.ch), the name and
-organization and, if given, the email address. **Issues are public**, and the form says so next to the
-email field. `@mentions` in submitted text are neutralized so that submissions cannot ping people.
+organization. **Issues are public**, and the form says so. The form collects no email address: people who
+want to follow the discussion are pointed to GitHub, the form's preferred route. `@mentions` in submitted text are neutralized so that submissions cannot ping people.
 
 ## Configuration
 

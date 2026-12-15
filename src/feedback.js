@@ -5,12 +5,10 @@ export const LIMITS = {
   description: { min: 10, max: 20000 },
   name: { min: 2, max: 200 },
   organization: { min: 0, max: 200 },
-  email: { min: 0, max: 254 },
   page: { min: 0, max: 500 },
 };
 
 const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,39}$/;
-const EMAIL_PATTERN = /^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]+$/;
 const RELATIVE_PAGE_PATTERN = /^[A-Za-z0-9._~-]+(?:\/[A-Za-z0-9._~-]+)*(?:#[A-Za-z0-9._~-]*)?$/;
 
 /** Removes control characters (except newlines and tabs in multi-line fields) and trims. */
@@ -53,7 +51,6 @@ export function validateSubmission(body) {
     description: clean(body.description, true),
     name: clean(body.name),
     organization: clean(body.organization),
-    email: clean(body.email),
   };
 
   if (!/^[a-z0-9][a-z0-9.-]{1,100}$/i.test(packageId)) errors.ig = 'Unknown implementation guide.';
@@ -64,9 +61,6 @@ export function validateSubmission(body) {
     if (min > 0 && length === 0) errors[field] = 'This field is required.';
     else if (length > 0 && length < min) errors[field] = `Please enter at least ${min} characters.`;
     else if (length > max) errors[field] = `Please enter at most ${max} characters.`;
-  }
-  if (value.email && !errors.email && !EMAIL_PATTERN.test(value.email)) {
-    errors.email = 'Please enter a valid email address.';
   }
   if (typeof body.website === 'string' && body.website.trim() !== '') {
     errors.form = 'The submission was rejected.'; // honeypot field, hidden from people
@@ -94,7 +88,7 @@ export function pageUrl(guide, version, page) {
 }
 
 export function buildIssue(guide, submission, labels = []) {
-  const { version, page, title, description, name, organization, email } = submission;
+  const { version, page, title, description, name, organization } = submission;
   const igLine = `${escapeInline(guide.title)} · \`${guide.id}\`${version ? ` · version ${escapeInline(version)}` : ''}`;
   const url = pageUrl(guide, version, page);
   const lines = [
@@ -108,7 +102,6 @@ export function buildIssue(guide, submission, labels = []) {
     lines.push(`- **Page:** ${url ? `[${escapeInline(page)}](${url})` : escapeInline(page)}`);
   }
   lines.push(`- **Submitted by:** ${escapeInline(name)}${organization ? ` (${escapeInline(organization)})` : ''}`);
-  if (email) lines.push(`- **Email:** \`${email.replace(/`/g, '')}\``);
   lines.push('', '<sub>Submitted through the fhir.ch feedback form.</sub>');
 
   return { title: neutralizeMentions(title), body: lines.join('\n'), labels };
