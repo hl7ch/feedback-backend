@@ -18,7 +18,7 @@ const server = createServer(app);
 server.requestTimeout = 30_000;
 server.headersTimeout = 15_000;
 server.listen(config.port, () => {
-  const auth = config.dryRun ? 'dry run, no issues opened' : github.usesApp ? `GitHub App ${config.github.appId}` : 'GitHub token';
+  const auth = config.dryRun ? 'dry run, no issues opened' : 'GitHub token';
   console.info(`fhir.ch feedback backend listening on port ${config.port} (${auth})`);
 });
 

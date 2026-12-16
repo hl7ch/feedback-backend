@@ -11,7 +11,7 @@ For each submission the backend:
 2. checks the anti-spam proof-of-work ([ALTCHA](https://altcha.org) format, self-hosted: no third-party
    service, cookies or tracking), and refuses a solution that has already been used;
 3. checks that fhir.ch lists the IG and finds its repository (see below);
-4. opens the issue with a GitHub App (or a token), and returns its link.
+4. opens the issue as the [ig-feedback](https://github.com/ig-feedback) account, and returns its link.
 
 It needs Node.js 22.13 or later (for `--permission`) and has no npm dependencies.
 
@@ -53,7 +53,8 @@ the backend, which fetches only files under `SITE_URL`. The result is cached for
 ```
 
 `ig` is the package id, optionally followed by `#<version>` (a separate `version` field also works).
-`page` and `organization` are optional; other fields are ignored. Errors come back as `{ error, fields? }` with status
+`page` and `organization` are optional; other fields are ignored. `page` is relative to the IG
+(`StructureDefinition-x.html`); a leading `/`, as the IG template sends it, is dropped. Errors come back as `{ error, fields? }` with status
 400 (invalid fields), 403 (anti-spam check or origin), 404 (IG not on fhir.ch), 422 (no repository for the
 IG), 429 (rate limit), 502 (GitHub refused) or 503 (registry unavailable).
 
@@ -66,13 +67,11 @@ want to follow the discussion are pointed to GitHub, the form's preferred route.
 | Variable | Default | |
 |---|---|---|
 | `ALTCHA_HMAC_KEY` | random at start | Secret that signs challenges. Set it (`openssl rand -hex 32`), or challenges are lost on restart. |
-| `GITHUB_APP_ID` | | GitHub App ID. |
-| `GITHUB_APP_PRIVATE_KEY` / `GITHUB_APP_PRIVATE_KEY_FILE` | | The app's private key (PEM), inline (`\n` allowed) or as a file path. |
-| `GITHUB_TOKEN` | | Token used when there is no app, or for repositories where the app is not installed. |
+| `GITHUB_TOKEN` / `GITHUB_TOKEN_FILE` | | The ig-feedback account's token, inline or as a file path. Required unless `DRY_RUN`. |
 | `ALLOWED_ORIGINS` | `https://fhir.ch,https://www.fhir.ch` | Origins allowed to call the API (CORS). `*` allows any. |
 | `SITE_URL` | `https://fhir.ch` | The site whose `js/load-data.js` lists the IGs. |
 | `REGISTRY_TTL_SECONDS` | `600` | How long the IG list is cached. |
-| `ISSUE_LABELS` | | Comma-separated labels added to each issue. |
+| `ISSUE_LABELS` | | Comma-separated labels added to each issue. GitHub drops them where ig-feedback has no triage access. |
 | `ALTCHA_MAX_NUMBER` | `100000` | Proof-of-work difficulty (about 1 s in a desktop browser). |
 | `ALTCHA_EXPIRES_SECONDS` | `1200` | How long a challenge stays valid. |
 | `RATE_LIMIT_MAX` / `RATE_LIMIT_WINDOW_SECONDS` | `5` / `900` | Submissions per client address per window (challenges: 12×). `0` turns it off. |
@@ -83,25 +82,32 @@ want to follow the discussion are pointed to GitHub, the form's preferred route.
 
 Used challenges and rate-limit counters are kept in memory: run a single instance.
 
-## GitHub App
+## GitHub account
 
-1. Create a GitHub App (organization settings → Developer settings → GitHub Apps), with no webhook and the
-   repository permission **Issues: Read and write** (Metadata: read-only is added automatically).
-2. Generate a private key and note the App ID.
-3. Install the app on every organization or repository that hosts an IG listed on fhir.ch (hl7ch,
-   ehealthsuisse, ahdis, CARA-ch, bag-epl, umzhconnect, …). For an organization outside HL7 Switzerland,
-   make the app public so they can install it, or set `GITHUB_TOKEN` for a bot account that can open
-   issues there.
+Issues are opened by the [ig-feedback](https://github.com/ig-feedback) account. Anyone can open an issue in
+a public repository, so this works for every IG repository on fhir.ch, whatever the organization, with
+nothing to install there.
 
-Issues are then authored by `<app-name>[bot]`.
+1. Signed in as ig-feedback, create a **classic** personal access token (Settings → Developer settings →
+   Personal access tokens → Tokens (classic)) with only the **`public_repo`** scope and an expiry date.
+   A fine-grained token does not work: it is limited to one owner, and IG repositories span several
+   organizations.
+2. Pass it as `GITHUB_TOKEN` or `GITHUB_TOKEN_FILE`. Renew it before it expires: the backend then
+   answers 502 and logs GitHub's 401.
+3. In the account's notification settings, turn off email for issues it takes part in: it is
+   subscribed to every issue it opens.
+
+If `ISSUE_LABELS` is set, give ig-feedback the **Triage** role on the repositories; elsewhere GitHub opens
+the issue without the labels. Should the token leak, it can only act as ig-feedback, which has no other
+rights: revoke it and create a new one.
 
 ## Run
 
 ```sh
 docker run -d --name fhir-ch-feedback -p 8080:8080 \
-  -e ALTCHA_HMAC_KEY=… -e GITHUB_APP_ID=… \
-  -e GITHUB_APP_PRIVATE_KEY_FILE=/run/secrets/github-app.pem \
-  -v /path/to/github-app.pem:/run/secrets/github-app.pem:ro \
+  -e ALTCHA_HMAC_KEY=… \
+  -e GITHUB_TOKEN_FILE=/run/secrets/github-token \
+  -v /path/to/github-token:/run/secrets/github-token:ro \
   -e TRUST_PROXY=true \
   ghcr.io/hl7ch/feedback-backend:latest
 ```
@@ -121,3 +127,5 @@ npm test
 `.github/workflows/docker.yml` runs the tests, then builds the image for amd64 and arm64 and pushes it to
 `ghcr.io/<owner>/<repo>`: tagged with the branch name and commit on every push to `main`, and with the
 version and `latest` for a `v*` tag.
+
+Changes are listed in [CHANGELOG.md](CHANGELOG.md). Releases are tagged `vX.Y.Z`; see AGENTS.md for the steps.

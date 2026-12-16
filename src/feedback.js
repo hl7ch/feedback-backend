@@ -46,7 +46,8 @@ export function validateSubmission(body) {
   const value = {
     packageId,
     version,
-    page: clean(body.page),
+    // The IG template sends its page.url, which starts with a slash; the page is relative to the IG.
+    page: clean(body.page).replace(/^\/+/, ''),
     title: clean(body.title),
     description: clean(body.description, true),
     name: clean(body.name),

@@ -29,14 +29,11 @@ export function loadConfig(env = process.env, log = console) {
       + 'and several instances will not accept each other\'s challenges.');
   }
 
-  let privateKey = env.GITHUB_APP_PRIVATE_KEY;
-  if (!privateKey && env.GITHUB_APP_PRIVATE_KEY_FILE) {
-    privateKey = readFileSync(env.GITHUB_APP_PRIVATE_KEY_FILE, 'utf8');
+  let token = env.GITHUB_TOKEN;
+  if (!token && env.GITHUB_TOKEN_FILE) {
+    token = readFileSync(env.GITHUB_TOKEN_FILE, 'utf8');
   }
-  if (privateKey) {
-    // Allow the key to be passed on one line with literal "\n" sequences.
-    privateKey = privateKey.replace(/\\n/g, '\n');
-  }
+  token = (token || '').trim();
 
   const config = {
     port: int(env.PORT, 8080),
@@ -53,9 +50,7 @@ export function loadConfig(env = process.env, log = console) {
     },
     github: {
       apiUrl: (env.GITHUB_API_URL || 'https://api.github.com').replace(/\/+$/, ''),
-      appId: env.GITHUB_APP_ID || '',
-      privateKey: privateKey || '',
-      token: env.GITHUB_TOKEN || '',
+      token,
       labels: list(env.ISSUE_LABELS, []),
     },
     rateLimit: {
@@ -65,10 +60,8 @@ export function loadConfig(env = process.env, log = console) {
     dryRun: bool(env.DRY_RUN, false),
   };
 
-  const hasApp = config.github.appId && config.github.privateKey;
-  if (!hasApp && !config.github.token && !config.dryRun) {
-    throw new Error('GitHub credentials are missing: set GITHUB_APP_ID and GITHUB_APP_PRIVATE_KEY '
-      + '(or GITHUB_APP_PRIVATE_KEY_FILE), or GITHUB_TOKEN, or DRY_RUN=true.');
+  if (!config.github.token && !config.dryRun) {
+    throw new Error('The GitHub token is missing: set GITHUB_TOKEN (or GITHUB_TOKEN_FILE), or DRY_RUN=true.');
   }
   return config;
 }

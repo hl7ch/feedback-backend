@@ -31,7 +31,7 @@ There is no build step, linter or `npm install`: the project has no dependencies
 | `src/altcha.js` | Creates and verifies ALTCHA challenges; remembers used ones. |
 | `src/registry.js` | Caches the IG list and maps IG → repository (from each IG's GitHub `source` link). |
 | `src/load-data.js` | Runs fhir.ch's `js/load-data.js` in a sandboxed child process and returns its IG list. |
-| `src/github.js` | GitHub App JWT, installation tokens (cached), token fallback, issue creation. |
+| `src/github.js` | Issue creation with the ig-feedback account's token. |
 | `src/rate-limit.js` | In-memory fixed-window limiter. |
 | `test/` | One test file per module; `app.test.js` runs the handler on a real port with fakes. |
 | `.github/workflows/docker.yml` | Tests, then builds and pushes the image to GHCR. |
@@ -47,6 +47,18 @@ There is no build step, linter or `npm install`: the project has no dependencies
 - Every new environment variable goes into `src/config.js` with a default, the table in README.md, and
   `.env.example` if a deployer is likely to set it.
 - Add or update tests with every behaviour change.
+- Add a line under `## [Unreleased]` in CHANGELOG.md for every change a deployer or the form would
+  notice: endpoints, request or response format, environment variables, the issue text, the image.
+  Say what to change on upgrade when something is removed or renamed.
+
+## Releasing
+
+1. Move the `[Unreleased]` entries in CHANGELOG.md under `## [X.Y.Z] - YYYY-MM-DD`, leave an empty
+   `[Unreleased]` section, and update the comparison links at the bottom.
+2. Set `"version"` in package.json to `X.Y.Z`.
+3. Commit, then tag `vX.Y.Z` and push the tag: the workflow publishes the image as `X.Y.Z`, `X.Y` and
+   `latest`. A breaking change to the API or the configuration bumps the major version (the minor
+   version while it is 0.x).
 
 ## Keep in step with the form page
 
@@ -72,7 +84,7 @@ The service is public and writes to repositories of several organizations. Do no
 - the `application/json`-only body (it forces a CORS preflight), the 64 KiB body limit, the origin check;
 - `escapeInline` for one-line fields and `neutralizeMentions` on all submitted text;
 - `pageUrl`, which only links to fhir.ch;
-- installation tokens scoped to `issues: write`.
+- the token is a classic token with only `public_repo`; never log the token or send GitHub's error details to the client.
 - the sandbox in `src/load-data.js`: `--permission`, the empty environment, fetches limited to
   `SITE_URL`, the timeout. The site's script must never run in this process.
 

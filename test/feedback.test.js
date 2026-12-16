@@ -32,6 +32,12 @@ test('optional fields can be left out', () => {
   assert.equal(errors, undefined);
 });
 
+test('a leading slash in the page is dropped', () => {
+  assert.equal(validateSubmission({ ...valid, page: '/StructureDefinition-ch-core-patient.html' }).value.page,
+    'StructureDefinition-ch-core-patient.html');
+  assert.equal(validateSubmission({ ...valid, page: '/' }).value.page, '');
+});
+
 test('missing and wrong fields are reported', () => {
   const { errors } = validateSubmission({ ig: 'x y', title: '', description: 'short', name: 'J' });
   assert.deepEqual(Object.keys(errors).sort(), ['description', 'ig', 'name', 'title']);
